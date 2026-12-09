@@ -1,0 +1,63 @@
+/* Scene order matches the recording: 0 shield, 1 burst, 2 service cards, 3 booking */
+.copy,.layer-shield,.layer-tiles,.layer-doctor,.ecg,.art .obj,.tiles .tile{transition:opacity .6s,transform .8s cubic-bezier(.2,.8,.2,1),visibility .6s}
+.copy-book,.layer-tiles,.layer-doctor,.ecg,.art .obj{opacity:0;visibility:hidden}
+.layer-shield{transform-origin:50% 45%}
+.hero:not([data-scene="0"]) .layer-shield{opacity:0;visibility:hidden;transform:scale(.6)}
+
+/* burst: every object starts at the shield and flies out */
+.steth{--x:90%;--y:35%;--d:.05s}.cross{--x:0%;--y:100%;--d:.15s}.cal{--x:-100%;--y:100%;--d:.25s}.dna{--x:-300%;--y:0%;--d:.3s}
+.capsule{--x:-180%;--y:-90%;--d:.4s}.tablets{--x:140%;--y:-80%;--d:.35s}.slab{--x:0%;--y:-40%;--d:.1s}.base{--x:0%;--y:-60%;--d:0s}
+.spark,.orb{--x:0%;--y:0%;--d:.5s}
+.art .obj{transform:translate(var(--x),var(--y)) scale(.35)}
+.hero[data-scene="1"] .obj{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--d),transform 1.1s cubic-bezier(.34,1.56,.64,1) var(--d),visibility .5s var(--d);animation:bob var(--t,3.4s) ease-in-out calc(var(--d) + 1.1s) infinite}
+.steth{--t:3.6s;--r:-4deg}.cross{--t:3s;--r:4deg}.cal{--t:3.8s;--r:3deg}.capsule{--t:3.2s;--r:6deg}.tablets{--t:4s;--r:-5deg}.slab{--t:2.8s;--r:0deg}.base{--t:5s;--r:0deg}
+.dna{--t:3.6s}.hero[data-scene="1"] .dna{animation-name:bobDna}
+.hero[data-scene="1"] .slab{animation-name:bob,heartbeat;animation-duration:2.8s,1s;animation-iteration-count:infinite;animation-delay:1.2s,1.4s}
+@keyframes bob{50%{translate:0 -12px;rotate:var(--r,3deg)}}
+@keyframes bobDna{50%{translate:0 -12px;rotate:54deg}}
+@keyframes heartbeat{0%,40%,100%{scale:1}15%{scale:1.07}28%{scale:.98}}
+
+/* glow, ripples, sparkles, orbs */
+.halo,.ring{position:absolute;left:50%;top:46%;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .9s .1s}
+.halo{width:92%;aspect-ratio:1;background:radial-gradient(circle,#ffffffee 0,#d6f1f0aa 38%,#bfe6e600 70%)}
+.ring{width:58%;aspect-ratio:1;border:1.5px solid #ffffffcc;box-shadow:0 0 18px #7fdcdb88,inset 0 0 18px #ffffff66}
+.hero[data-scene="1"] .halo{opacity:1;animation:glow 4s ease-in-out infinite}
+.hero[data-scene="1"] .ring{animation:ripple 3.6s ease-out infinite;opacity:1}
+.hero[data-scene="1"] .ring.r2{animation-delay:1.8s}
+.spark{width:4.5%;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #5fd6d6)}
+.s1{left:28%;top:26%}.s2{left:70%;top:20%;width:3.2%}.s3{left:88%;top:52%;width:3.4%}.s4{left:12%;top:48%;width:3.2%}.s5{left:60%;top:50%;width:2.6%}
+.hero[data-scene="1"] .spark{animation:twinkle 2.2s ease-in-out calc(var(--d) + 1s) infinite}
+.s2{--d:.7s}.s3{--d:.9s}.s4{--d:.6s}.s5{--d:1s}
+.orb{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e4f4f4 55%,#a9d3d5);filter:drop-shadow(0 8px 8px #2b7b8130)}
+.o1{left:4%;top:20%;width:5%;aspect-ratio:1}.o2{left:92%;top:14%;width:3.2%;aspect-ratio:1}.o3{left:74%;top:78%;width:4%;aspect-ratio:1}
+@keyframes glow{50%{scale:1.08;opacity:.8}}
+@keyframes ripple{0%{scale:.55;opacity:.9}100%{scale:1.5;opacity:0}}
+@keyframes twinkle{0%,100%{scale:.5;opacity:.4}50%{scale:1.3;opacity:1}}
+.layer-burst{translate:calc(var(--px,0)*-14px) calc(var(--py,0)*-9px);transition:translate .35s ease-out}
+
+.hero[data-scene="2"] .copy-care,.hero[data-scene="3"] .copy-care{opacity:0;visibility:hidden;transform:translateX(-30px)}
+.tiles .tile{opacity:0;transform:translateY(70px) scale(.8) rotate(-6deg)}
+.hero[data-scene="2"] .layer-tiles{opacity:1;visibility:visible}
+.hero[data-scene="2"] .tile{opacity:1;transform:rotate(-1deg);transition-delay:calc(var(--i)*.08s)}
+.swoosh path{stroke-dasharray:1;stroke-dashoffset:1}
+.hero[data-scene="2"] .swoosh path{animation:sweep 2.4s .4s ease-in-out forwards}
+
+.copy-book,.layer-doctor{transform:translateY(40px)}
+.hero[data-scene="3"] .copy-book,.hero[data-scene="3"] .layer-doctor{opacity:1;visibility:visible;transform:none}
+.hero[data-scene="3"] .chip{animation:float 3s ease-in-out infinite}
+.hero[data-scene="2"] .ecg,.hero[data-scene="3"] .ecg{opacity:1;visibility:visible}
+.ecg-glow{stroke-dasharray:.22 .78;animation:beat 2.6s linear infinite}
+
+.quick{transition:transform .8s cubic-bezier(.2,.8,.2,1),visibility .8s}
+.hero[data-scene="2"] .quick,.hero[data-scene="3"] .quick{transform:translateY(calc(100% + 24px));visibility:hidden}
+
+.shield{animation:float 3.4s ease-in-out infinite}
+.blob{animation:float 6s ease-in-out infinite}.b2,.b4{animation-delay:-3s}
+.more{animation:float 2s ease-in-out infinite}
+
+@keyframes float{50%{translate:0 -9px}}
+.more{animation-name:nudge}
+@keyframes nudge{50%{translate:-50% 5px}}
+@keyframes sweep{70%{stroke-dashoffset:0;opacity:1}to{stroke-dashoffset:0;opacity:0}}
+@keyframes beat{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.swoosh{display:none}}
