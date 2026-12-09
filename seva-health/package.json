@@ -1,0 +1,26 @@
+{
+  "name": "seva-health",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "package-zip": "node scripts/package-clean-zip.js"
+  },
+  "engines": {
+    "node": ">=22.x"
+  },
+  "dependencies": {
+    "jose": "^6.2.13",
+    "next": "16.5.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1"
+  }
+}
