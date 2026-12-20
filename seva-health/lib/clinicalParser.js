@@ -29,8 +29,8 @@ export function normalizeMarathiDigits(text = '') {
 function isNegated(text, term) {
   const clean = text.toLowerCase()
   const patterns = [
-    new RegExp(`${term}\\s*(?:नाही|नव्हता|नसून|नसल्याचे|कमी झाले|सामान्य आहे)`, 'i'),
-    new RegExp(`(?:नाही|कोणताही|कोणतीही)\\s*${term}`, 'i')
+    new RegExp(`${term}\\s*(?:नाही|नव्हता|नसून|नसल्याचे|कमी झाले|सामान्य आहे|नहीं|नहीं है|सामान्य है|normal|absent|negative)`, 'i'),
+    new RegExp(`(?:नाही|कोणताही|कोणतीही|नहीं|कोई\\s*नहीं|no|without)\\s*${term}`, 'i')
   ]
   return patterns.some(p => p.test(clean))
 }
@@ -50,8 +50,8 @@ export function extractBloodPressure(normalizedText, rawText) {
 
   // Patterns like: "140/90", "140 / 90", "रक्तदाब 140 90", "बीपी 150 बाय 95", "140 आणि 90"
   const bpRegexes = [
-    /(?:रक्तदाब|बीपी|bp|pressure)?\s*[:\-\s]?\s*(\d{2,3})\s*(?:\/|\s*बाय\s*|\s*आणि\s*|\s*,\s*)\s*(\d{2,3})/i,
-    /(?:रक्तदाब|बीपी|bp)\s*[:\-\s]?\s*(\d{2,3})\s+(\d{2,3})/i,
+    /(?:रक्तदाब|रक्तचाप|बीपी|bp|blood\s*pressure|pressure)?\s*[:\-\s]?\s*(\d{2,3})\s*(?:\/|\s*बाय\s*|\s*आणि\s*|\s*और\s*|\s*over\s*|\s*,\s*)\s*(\d{2,3})/i,
+    /(?:रक्तदाब|रक्तचाप|बीपी|bp|blood\s*pressure)\s*[:\-\s]?\s*(\d{2,3})\s+(\d{2,3})/i,
     /(\d{2,3})\s*\/\s*(\d{2,3})/
   ]
 
