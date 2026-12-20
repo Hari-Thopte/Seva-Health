@@ -19,6 +19,21 @@ export const MARATHI_NAMES = {
   'Uma Kshirsagar': 'उमा क्षीरसागर',
   'Kalpana Waghmare': 'कल्पना वाघमारे',
   'Sonal Jagtap': 'सोनल जगताप',
+  'Meera Kale': 'मीरा काळे',
+  'Renuka Sawant': 'रेणुका सावंत',
+  'Pragati Mahajan': 'प्रगती महाजन',
+  'Manisha Deokar': 'मनीषा देवकर',
+  'Kajal Lokhande': 'काजल लोखंडे',
+  'Tejaswini Kamble': 'तेजस्विनी कांबळे',
+  'Vaishali Borkar': 'वैशाली बोरकर',
+  'Snehal Taware': 'स्नेहल तावरे',
+  'Deepali Satpute': 'दीपाली सातपुते',
+  'Pallavi Dongre': 'पल्लवी डोंगरे',
+  'Archana Zharekar': 'अर्चना झरेकर',
+  'Aarav Shelke (Child)': 'आरव शेळके (बालक)',
+  'Sai Gawali (Child)': 'सई गवळी (बालक)',
+  'Yash Dabhade (Child)': 'यश दाभाडे (बालक)',
+  'Anvi Bhor (Child)': 'अन्वी भोर (बालक)',
 }
 
 export const MARATHI_VILLAGES = {
