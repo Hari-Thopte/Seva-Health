@@ -2,9 +2,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import WavingFlag from '@/components/WavingFlag'
+import { FRONT_I18N } from '@/lib/frontI18n'
+import { LANG_OPTIONS } from '@/lib/spatialI18n'
 
 export default function SevaHealthFrontPage() {
   const router = useRouter()
+  const [lang, setLang] = useState('mr')
+  const t = FRONT_I18N[lang] || FRONT_I18N.mr
+  const handleLangChange = (newLang) => {
+    setLang(newLang)
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem('seva_lang', newLang) } catch {}
+    }
+  }
   const heroRef = useRef(null)
   const trackRef = useRef(null)
   const dotRefs = useRef([])
@@ -30,6 +40,15 @@ export default function SevaHealthFrontPage() {
     if (toastTimer.current) clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToastShow(false), 3000)
   }
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('seva_lang')
+        if (saved && FRONT_I18N[saved]) setLang(saved)
+      } catch {}
+    }
+  }, [])
 
   // Scroll-driven 4-scene hero + parallax + nav scroll spy
   useEffect(() => {
@@ -147,7 +166,14 @@ export default function SevaHealthFrontPage() {
     setAuthLoading(true)
     setAuthError('')
     try {
-      const demoContact = workerRole === 'supervisor' ? 'desai.supervisor@seva.gov.in' : 'sunita.pawar@seva.gov.in'
+      const demoContact =
+        workerRole === 'supervisor'
+          ? 'desai.supervisor@seva.gov.in'
+          : workerRole === 'anganwadi'
+          ? 'meera.anganwadi@seva.gov.in'
+          : workerRole === 'patient'
+          ? '9111111111'
+          : 'sunita.pawar@seva.gov.in'
       const res = await fetch('/api/auth/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -161,7 +187,7 @@ export default function SevaHealthFrontPage() {
         openLoginModal(workerRole)
       }
     } catch {
-      setAuthError('लॉगिन करताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा.')
+      setAuthError(t.loginError)
     } finally {
       setAuthLoading(false)
     }
@@ -170,7 +196,7 @@ export default function SevaHealthFrontPage() {
   const handleSendOtp = async (e) => {
     e.preventDefault()
     if (!/^\d{10}$/.test(contact)) {
-      setAuthError('Wrong number! Enter a valid 10-digit phone number.')
+      setAuthError(t.wrongNumberDesc)
       setPhonePopupOpen(true)
       return
     }
@@ -281,7 +307,7 @@ export default function SevaHealthFrontPage() {
       </svg>
 
       <header className="topbar">
-        <a className="brand" href="#home">सेवा <b>आरोग्य</b></a>
+        <a className="brand" href="#home">{t.brandPrefix} <b>{t.brandBold}</b></a>
         <button
           className="menu-toggle"
           aria-label="Menu"
@@ -292,18 +318,55 @@ export default function SevaHealthFrontPage() {
         </button>
         <nav className={`nav ${menuOpen ? 'open' : ''}`} onClick={(e) => { if (e.target.closest('a, button')) setMenuOpen(false) }}>
           <div className="nav-main" ref={navMainRef}>
-            <a className="active" href="#home">मुख्यपृष्ठ</a>
-            <a href="#services">सेवा व वैशिष्ट्ये</a>
-            <a href="#reports">CDSS प्रणाली ▾</a>
-            <a href="#patients">कार्यपद्धती</a>
+            <a className="active" href="#home">{t.navHome}</a>
+            <a href="#services">{t.navServices}</a>
+            <a href="#reports">{t.navReports}</a>
+            <a href="#patients">{t.navHow}</a>
             {/* mobile menu: vertical flag, chakra beside "मुख्यपृष्ठ" → tail ends at "कार्यपद्धती" */}
             <div className="flag-menu" aria-hidden="true">
               <WavingFlag orientation="vertical" />
             </div>
           </div>
-          <div className="nav-side">
-            <a href="#login" onClick={(e) => { e.preventDefault(); openLoginModal('supervisor') }}>पर्यवेक्षक लॉगिन</a>
-            <button className="btn btn-sm" onClick={() => openLoginModal('asha')}>आशा लॉगिन</button>
+          <div className="nav-side" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div
+              role="group"
+              aria-label="Language Selector"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2px',
+                padding: '3px',
+                borderRadius: '999px',
+                background: 'rgba(45, 138, 143, 0.12)',
+                border: '1px solid rgba(45, 138, 143, 0.28)',
+              }}
+            >
+              {LANG_OPTIONS.map((opt) => {
+                const active = lang === opt.code
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => handleLangChange(opt.code)}
+                    style={{
+                      border: 'none',
+                      borderRadius: '999px',
+                      padding: '4px 10px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? 'var(--teal)' : 'transparent',
+                      color: active ? '#fff' : 'var(--ink)',
+                      transition: 'background 0.2s ease, color 0.2s ease',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+            <a href="#login" onClick={(e) => { e.preventDefault(); openLoginModal('supervisor') }}>{t.navSupervisor}</a>
+            <button className="btn btn-sm" onClick={() => openLoginModal('asha')}>{t.navAsha}</button>
           </div>
         </nav>
       </header>
@@ -336,10 +399,10 @@ export default function SevaHealthFrontPage() {
                 boxShadow: '0 20px 50px rgba(23, 54, 61, 0.12)',
               }}
             >
-              <p className="kicker">महाराष्ट्र शासन · राष्ट्रीय आरोग्य अभियान (NHM)</p>
-              <h1>सेवा आरोग्य<br />डिजिटल सहाय्यक</h1>
-              <p>आशा स्वयंसेविका (ASHA) व अंगणवाडी कार्यकर्तींसाठी मराठी-प्रथम, ऑफलाइन-सक्षम क्लिनिकल निर्णय प्रणाली (CDSS).</p>
-              <button className="btn" onClick={() => openLoginModal('asha')}>आशा लॉगिन »</button>
+              <p className="kicker">{t.heroKicker1}</p>
+              <h1>{t.heroTitle1a}<br />{t.heroTitle1b}</h1>
+              <p>{t.heroDesc1}</p>
+              <button className="btn" onClick={() => openLoginModal('asha')}>{t.heroBtn1}</button>
             </div>
 
             <div
@@ -354,13 +417,13 @@ export default function SevaHealthFrontPage() {
                 boxShadow: '0 20px 50px rgba(23, 54, 61, 0.12)',
               }}
             >
-              <p className="kicker">Offline-First & Voice CDSS</p>
-              <h2>गृहभेट व<br />रुग्ण नोंदणी</h2>
-              <p>मराठीत बोलून रुग्णांची लक्षणे नोंदवा — उच्च रक्तदाब (≥१४०/९०), कमी वजन व रक्तक्षयाचे त्वरित अलर्ट मिळवा.</p>
+              <p className="kicker">{t.heroKicker2}</p>
+              <h2>{t.heroTitle2a}<br />{t.heroTitle2b}</h2>
+              <p>{t.heroDesc2}</p>
               <button className="btn" onClick={() => handleQuickDemoLogin('asha')} disabled={authLoading}>
-                {authLoading ? 'प्रवेश होत आहे...' : '१-टॅप डेमो लॉगिन'}
+                {authLoading ? t.demoLoggingIn : t.oneTapDemo}
               </button>
-              <button className="btn btn-line" onClick={() => openLoginModal('supervisor')}>पर्यवेक्षक प्रवेश</button>
+              <button className="btn btn-line" onClick={() => openLoginModal('supervisor')}>{t.supervisorEntry}</button>
             </div>
 
             <div className="art">
@@ -449,33 +512,33 @@ export default function SevaHealthFrontPage() {
               <div className="tiles">
                 <a className="tile" style={{ '--i': 0 }} href="#login" onClick={(e) => { e.preventDefault(); openLoginModal('asha') }}>
                   <svg className="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
-                  <b>रुग्ण भेट<br />नोंदणी</b>
-                  <small>मराठीत बोलून किंवा लिहून ऑफलाइन भेट नोंदवा.</small>
+                  <b>{t.tile1TitleA}<br />{t.tile1TitleB}</b>
+                  <small>{t.tile1Sub}</small>
                 </a>
                 <a className="tile" style={{ '--i': 1 }} href="#reports">
                   <svg className="ic" aria-hidden="true"><use href="#i-pulse" /></svg>
-                  <b>CDSS<br />क्लिनिकल अलर्ट</b>
-                  <small>रक्तदाब ≥१४०/९० व रक्तक्षयाची त्वरित ओळख.</small>
+                  <b>{t.tile2TitleA}<br />{t.tile2TitleB}</b>
+                  <small>{t.tile2Sub}</small>
                 </a>
                 <a className="tile" style={{ '--i': 2 }} href="#services">
                   <svg className="ic" aria-hidden="true"><use href="#i-note" /></svg>
-                  <b>गरोदर माता<br />काळजी (ANC)</b>
-                  <small>४ तपासण्या, IFA गोळ्या व १०२ जननी मदत.</small>
+                  <b>{t.tile3TitleA}<br />{t.tile3TitleB}</b>
+                  <small>{t.tile3Sub}</small>
                 </a>
                 <a className="tile" style={{ '--i': 3 }} href="#services">
                   <svg className="ic" aria-hidden="true"><use href="#i-clip" /></svg>
-                  <b>बाल पोषण<br />(SAM / MAM)</b>
-                  <small>MUAC पट्टी वर्गवारी व लसीकरण वेळापत्रक.</small>
+                  <b>{t.tile4TitleA}<br />{t.tile4TitleB}</b>
+                  <small>{t.tile4Sub}</small>
                 </a>
                 <a className="tile" style={{ '--i': 4 }} href="#services">
                   <svg className="ic" aria-hidden="true"><use href="#i-pharmacy" /></svg>
-                  <b>ऑफलाइन<br />PWA सिंक</b>
-                  <small>इंटरनेटशिवाय डेटा जतन व स्वयंचलित सिंक.</small>
+                  <b>{t.tile5TitleA}<br />{t.tile5TitleB}</b>
+                  <small>{t.tile5Sub}</small>
                 </a>
                 <a className="tile" style={{ '--i': 5 }} href="#services">
                   <svg className="ic" aria-hidden="true"><use href="#i-pill" /></svg>
-                  <b>फॉलो-अप व<br />SMS रिमाइंडर</b>
-                  <small>दररोज सकाळी ७:३० वाजता आशा SMS सूचना.</small>
+                  <b>{t.tile6TitleA}<br />{t.tile6TitleB}</b>
+                  <small>{t.tile6Sub}</small>
                 </a>
               </div>
             </div>
@@ -499,9 +562,9 @@ export default function SevaHealthFrontPage() {
                     <path d="M51 63q9 8 18 0" stroke="#b8614f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
-                <b>सुनिता पवार (ASHA)</b>
-                <small>आंबेगाव उपकेंद्र · <i /> Verified NHM</small>
-                <button className="btn" onClick={() => handleQuickDemoLogin('asha')}>१-टॅप लॉगिन</button>
+                <b>{t.docName}</b>
+                <small>{t.docSub} <i /> {t.docVerified}</small>
+                <button className="btn" onClick={() => handleQuickDemoLogin('asha')}>{t.docBtn}</button>
               </div>
             </div>
 
@@ -514,18 +577,18 @@ export default function SevaHealthFrontPage() {
               <a className="more" href="#services" aria-label="Scroll to services">⌄</a>
               <a href="#asha" onClick={(e) => { e.preventDefault(); handleQuickDemoLogin('asha') }}>
                 <svg className="ic" aria-hidden="true"><use href="#i-pulse" /></svg>
-                <b>ASHA लॉगिन</b>
-                <small>आशा सेविका पोर्टल · थेट प्रवेश</small>
+                <b>{t.quick1Title}</b>
+                <small>{t.quick1Sub}</small>
               </a>
               <a href="#supervisor" onClick={(e) => { e.preventDefault(); handleQuickDemoLogin('supervisor') }}>
                 <svg className="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
-                <b>पर्यवेक्षक कक्ष</b>
-                <small>जुन्नर ब्लॉक नियंत्रण कक्ष</small>
+                <b>{t.quick2Title}</b>
+                <small>{t.quick2Sub}</small>
               </a>
               <a href="#reports">
                 <svg className="ic" aria-hidden="true"><use href="#i-pill" /></svg>
-                <b>CDSS अहवाल</b>
-                <small>मराठी NLP व क्लिनिकल निर्णय सहाय्य</small>
+                <b>{t.quick3Title}</b>
+                <small>{t.quick3Sub}</small>
               </a>
             </div>
 
@@ -543,78 +606,76 @@ export default function SevaHealthFrontPage() {
         </div>
 
         <section className="section" id="services">
-          <p className="kicker">सेवा आरोग्य वैशिष्ट्ये</p>
-          <h2>आशा सेविका व आरोग्य विभागासाठी सर्व काही एकाच ठिकाणी</h2>
+          <p className="kicker">{t.servicesKicker}</p>
+          <h2>{t.servicesTitle}</h2>
           <div className="grid">
             <a className="tile" style={{ '--i': 0 }} href="#login" onClick={(e) => { e.preventDefault(); openLoginModal('asha') }}>
               <svg className="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
-              <b>मराठी व्हॉईस<br />भेट नोंदणी</b>
-              <small>इंटरनेटशिवाय मराठीत बोलून किंवा लिहून रुग्णांची माहिती भरा.</small>
+              <b>{t.srv1TitleA}<br />{t.srv1TitleB}</b>
+              <small>{t.srv1Sub}</small>
             </a>
             <a className="tile" style={{ '--i': 1 }} href="#reports">
               <svg className="ic" aria-hidden="true"><use href="#i-pulse" /></svg>
-              <b>CDSS क्लिनिकल<br />निर्णय सहाय्य</b>
-              <small>देवनागरी अंक ओळख व NHM मानकांनुसार उच्च जोखीम फ्लॅग्ज.</small>
+              <b>{t.srv2TitleA}<br />{t.srv2TitleB}</b>
+              <small>{t.srv2Sub}</small>
             </a>
             <a className="tile" style={{ '--i': 2 }} href="#patients">
               <svg className="ic" aria-hidden="true"><use href="#i-note" /></svg>
-              <b>गरोदर माता<br />ANC ट्रॅकिंग</b>
-              <small>४ नियमित तपासण्या, IFA-कॅल्शियम व १०२ जननी समन्वय.</small>
+              <b>{t.srv3TitleA}<br />{t.srv3TitleB}</b>
+              <small>{t.srv3Sub}</small>
             </a>
             <a className="tile" style={{ '--i': 3 }} href="#patients">
               <svg className="ic" aria-hidden="true"><use href="#i-clip" /></svg>
-              <b>बाल कुपोषण<br />(SAM / MAM)</b>
-              <small>MUAC पट्टी आधारित अचूक वर्गीकरण व NRC रेफरल.</small>
+              <b>{t.srv4TitleA}<br />{t.srv4TitleB}</b>
+              <small>{t.srv4Sub}</small>
             </a>
             <a className="tile" style={{ '--i': 4 }} href="#patients">
               <svg className="ic" aria-hidden="true"><use href="#i-pharmacy" /></svg>
-              <b>ऑफलाइन-फर्स्ट<br />PWA सिंक</b>
-              <small>स्थानिक मेमरीमध्ये सुरक्षित साठवणूक व स्वयंचलित सिंक.</small>
+              <b>{t.srv5TitleA}<br />{t.srv5TitleB}</b>
+              <small>{t.srv5Sub}</small>
             </a>
             <a className="tile" style={{ '--i': 5 }} href="#patients">
               <svg className="ic" aria-hidden="true"><use href="#i-pill" /></svg>
-              <b>दररोज सकाळी<br />SMS रिमाइंडर्स</b>
-              <small>थकीत व आगामी फॉलो-अपसाठी स्वयंचलित मराठी SMS.</small>
+              <b>{t.srv6TitleA}<br />{t.srv6TitleB}</b>
+              <small>{t.srv6Sub}</small>
             </a>
           </div>
         </section>
 
         <section className="section tint" id="reports">
-          <p className="kicker">Clinical Decision Support & DPDP Security</p>
-          <h2>अचूक मराठी NLP व सुरक्षित डेटा व्यवस्थापन</h2>
-          <p className="lead">
-            अनिश्चित AI ऐवजी राष्ट्रीय आरोग्य अभियान (NHM) व WHO च्या प्रमाणित नियमांवर आधारित प्रणाली — रक्तदाब ≥१४०/९०, कमी वजन (&lt;४५ kg), तीव्र ताप (≥१००°F) व रक्तक्षय (Hb &lt;१०) त्वरित ओळखते. सर्व डेटा ऑन-प्रिमाईस SQLite व JWT सुरक्षा कवचात सुरक्षित राहतो.
-          </p>
+          <p className="kicker">{t.reportsKicker}</p>
+          <h2>{t.reportsTitle}</h2>
+          <p className="lead">{t.reportsLead}</p>
         </section>
 
         <section className="section" id="patients">
-          <p className="kicker">कार्यपद्धती · जुन्नर ब्लॉक समुदाय</p>
-          <h2>तीन सोप्या टप्प्यांत आरोग्य सेवा</h2>
+          <p className="kicker">{t.howKicker}</p>
+          <h2>{t.howTitle}</h2>
           <ol className="steps">
-            <li><b>लॉगिन व रुग्ण निवड</b>OTP किंवा १-टॅप द्वारे आंबेगाव, नारायणगाव, ओतूर व मंचर उपकेंद्रातील रुग्ण पहा.</li>
-            <li><b>आवाज किंवा मजकुराने भेट नोंद</b>ऑफलाइन किंवा ऑनलाइन मोडमध्ये लक्षणे नोंदवा — CDSS तात्काळ जोखीम तपासते.</li>
-            <li><b>स्पेशियल डॅशबोर्ड व फॉलो-अप</b>१०२/१०८ रेफरल, फॉलो-अप वेळापत्रक व पर्यवेक्षक अहवाल रिअल-टाइममध्ये पहा.</li>
+            <li><b>{t.step1Title}</b>{t.step1Desc}</li>
+            <li><b>{t.step2Title}</b>{t.step2Desc}</li>
+            <li><b>{t.step3Title}</b>{t.step3Desc}</li>
           </ol>
         </section>
 
         <section className="cta" id="book">
-          <h2>स्पेशियल आरोग्य डॅशबोर्ड सुरू करण्यासाठी सज्ज आहात?</h2>
+          <h2>{t.ctaTitle}</h2>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button className="btn btn-white" onClick={() => handleQuickDemoLogin('asha')}>आशा सेविका प्रवेश</button>
-            <button className="btn btn-line" style={{ color: '#fff', borderColor: '#fff' }} onClick={() => openLoginModal('supervisor')}>पर्यवेक्षक OTP लॉगिन</button>
+            <button className="btn btn-white" onClick={() => handleQuickDemoLogin('asha')}>{t.ctaAsha}</button>
+            <button className="btn btn-line" style={{ color: '#fff', borderColor: '#fff' }} onClick={() => openLoginModal('supervisor')}>{t.ctaSup}</button>
           </div>
         </section>
       </main>
 
       <footer>
-        <span className="brand">सेवा <b>आरोग्य</b></span>
-        <span>महाराष्ट्र शासन · राष्ट्रीय आरोग्य अभियान (NHM) © 2026</span>
+        <span className="brand">{t.brandPrefix} <b>{t.brandBold}</b></span>
+        <span>{t.footerText}</span>
       </footer>
 
       <button
         className="chat"
         aria-label="आरोग्य मित्र मदत"
-        onClick={() => showToast('उजव्या कोपऱ्यातील "आरोग्य मित्र AI" बटण वापरून मराठीत शंका विचारा!')}
+        onClick={() => showToast(t.chatToast)}
       >
         <svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-6 4z" /></svg>
       </button>
@@ -638,32 +699,54 @@ export default function SevaHealthFrontPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div style={{ fontSize: '18px', fontWeight: 600 }}>सेवा आरोग्य · पोर्टल प्रवेश</div>
+              <div style={{ fontSize: '18px', fontWeight: 600 }}>{t.loginTitle}</div>
               <button onClick={() => setLoginOpen(false)} style={{ fontSize: '20px', color: 'var(--muted)' }}>✕</button>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
               <button
                 type="button"
                 onClick={() => { setRole('asha'); setContact(''); setStep('input') }}
                 style={{
-                  flex: 1, padding: '9px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
+                  padding: '9px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
                   background: role === 'asha' ? 'var(--teal)' : 'var(--pale)',
                   color: role === 'asha' ? '#fff' : 'var(--ink)',
                 }}
               >
-                आशा सेविका (ASHA)
+                {t.roleAsha}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setRole('anganwadi'); setContact(''); setStep('input') }}
+                style={{
+                  padding: '9px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
+                  background: role === 'anganwadi' ? 'var(--teal)' : 'var(--pale)',
+                  color: role === 'anganwadi' ? '#fff' : 'var(--ink)',
+                }}
+              >
+                {t.roleAnganwadi}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setRole('patient'); setContact(''); setStep('input') }}
+                style={{
+                  padding: '9px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
+                  background: role === 'patient' ? 'var(--teal)' : 'var(--pale)',
+                  color: role === 'patient' ? '#fff' : 'var(--ink)',
+                }}
+              >
+                {t.rolePatient}
               </button>
               <button
                 type="button"
                 onClick={() => { setRole('supervisor'); setContact(''); setStep('input') }}
                 style={{
-                  flex: 1, padding: '9px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
+                  padding: '9px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 600,
                   background: role === 'supervisor' ? 'var(--teal)' : 'var(--pale)',
                   color: role === 'supervisor' ? '#fff' : 'var(--ink)',
                 }}
               >
-                पर्यवेक्षक (Supervisor)
+                {t.roleSup}
               </button>
             </div>
 
@@ -675,17 +758,17 @@ export default function SevaHealthFrontPage() {
 
             {step === 'input' ? (
               <form onSubmit={handleSendOtp} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <label style={{ fontSize: '13px', color: 'var(--muted)' }}>१०-अंकी मोबाईल क्रमांक</label>
+                <label style={{ fontSize: '13px', color: 'var(--muted)' }}>{t.phoneLabel}</label>
                 <input
                   type="tel"
                   inputMode="numeric"
                   value={contact}
                   onChange={(e) => setContact(e.target.value.replace(/\D/g, ''))}
-                  placeholder="१०-अंकी मोबाईल नंबर टाका"
+                  placeholder={t.phonePlaceholder}
                   style={{ padding: '11px 14px', borderRadius: '12px', border: '1.5px solid #cbd5e1', fontSize: '14px', letterSpacing: '0.06em' }}
                 />
                 <button type="submit" className="btn" disabled={authLoading} style={{ width: '100%', textAlign: 'center' }}>
-                  {authLoading ? 'OTP पाठवत आहे...' : 'OTP पाठवा'}
+                  {authLoading ? t.sendingOtpBtn : t.sendOtpBtn}
                 </button>
                 <button
                   type="button"
@@ -694,12 +777,12 @@ export default function SevaHealthFrontPage() {
                   disabled={authLoading}
                   style={{ width: '100%', textAlign: 'center' }}
                 >
-                  १-टॅप थेट डेमो प्रवेश ({role === 'supervisor' ? 'देसाई' : 'सुनिता पवार'})
+                  {t.demoRoleBtnPrefix} ({role === 'supervisor' ? t.demoSupName : role === 'anganwadi' ? t.demoAnganwadiName : role === 'patient' ? t.demoPatientName : t.demoAshaName})
                 </button>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <label style={{ fontSize: '13px', color: 'var(--muted)' }}>६-अंकी OTP प्रविष्ट करा</label>
+                <label style={{ fontSize: '13px', color: 'var(--muted)' }}>{t.otpLabel}</label>
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -712,10 +795,10 @@ export default function SevaHealthFrontPage() {
                   style={{ padding: '11px 14px', borderRadius: '12px', border: '1.5px solid #cbd5e1', fontSize: '16px', letterSpacing: '0.2em' }}
                 />
                 <button type="submit" className="btn" disabled={authLoading} style={{ width: '100%', textAlign: 'center' }}>
-                  {authLoading ? 'पडताळणी होत आहे...' : 'लॉगिन करा →'}
+                  {authLoading ? t.verifyingBtn : t.verifyBtn}
                 </button>
                 <button type="button" onClick={() => setStep('input')} style={{ fontSize: '13px', color: 'var(--muted)' }}>
-                  ← क्रमांक बदला
+                  {t.changePhoneBtn}
                 </button>
               </form>
             )}
@@ -742,9 +825,9 @@ export default function SevaHealthFrontPage() {
             <div style={{ width: '48px', height: '48px', margin: '0 auto 12px', borderRadius: '50%', background: '#fef2f2', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', fontWeight: 700 }}>
               !
             </div>
-            <div style={{ fontSize: '17px', fontWeight: 600, marginBottom: '6px' }}>Wrong Number</div>
+            <div style={{ fontSize: '17px', fontWeight: 600, marginBottom: '6px' }}>{t.wrongNumberTitle}</div>
             <div style={{ fontSize: '13.5px', color: 'var(--muted)', marginBottom: '18px' }}>
-              Wrong number, enter a valid 10-digit phone number.
+              {t.wrongNumberDesc}
             </div>
             <button
               type="button"
@@ -752,7 +835,7 @@ export default function SevaHealthFrontPage() {
               onClick={() => setPhonePopupOpen(false)}
               style={{ width: '100%', textAlign: 'center' }}
             >
-              OK
+              {t.okBtn}
             </button>
           </div>
         </div>
