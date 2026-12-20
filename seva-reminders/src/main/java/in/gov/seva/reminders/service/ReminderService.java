@@ -2,9 +2,10 @@ package in.gov.seva.reminders.service;
 
 import in.gov.seva.reminders.model.FollowupReminder;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -29,18 +30,20 @@ public class ReminderService {
             WHERE f.status = 'pending'
             """;
 
-    private static final RowMapper<FollowupReminder> ROW_MAPPER = (rs, rowNum) -> new FollowupReminder(
-            rs.getLong("followup_id"),
-            rs.getLong("patient_id"),
-            rs.getString("patient_name"),
-            rs.getString("patient_village"),
-            rs.getString("due_date"),
-            rs.getString("type"),
-            rs.getString("notes"),
-            rs.getLong("worker_id"),
-            rs.getString("worker_name"),
-            rs.getString("worker_phone")
-    );
+    private static FollowupReminder mapRow(ResultSet rs, int rowNum) throws SQLException {
+        return new FollowupReminder(
+                rs.getLong("followup_id"),
+                rs.getLong("patient_id"),
+                rs.getString("patient_name"),
+                rs.getString("patient_village"),
+                rs.getString("due_date"),
+                rs.getString("type"),
+                rs.getString("notes"),
+                rs.getLong("worker_id"),
+                rs.getString("worker_name"),
+                rs.getString("worker_phone")
+        );
+    }
 
     private final JdbcTemplate jdbcTemplate;
     private final SmsGatewayService smsGatewayService;
@@ -55,7 +58,7 @@ public class ReminderService {
                 AND date(f.due_date) <= date('now', '+5 hours', '+30 minutes')
                 ORDER BY f.due_date ASC
                 """;
-        return jdbcTemplate.query(sql, ROW_MAPPER);
+        return jdbcTemplate.query(sql, ReminderService::mapRow);
     }
 
     public List<FollowupReminder> getTomorrowFollowups() {
@@ -63,7 +66,7 @@ public class ReminderService {
                 AND date(f.due_date) = date('now', '+5 hours', '+30 minutes', '+1 day')
                 ORDER BY f.due_date ASC
                 """;
-        return jdbcTemplate.query(sql, ROW_MAPPER);
+        return jdbcTemplate.query(sql, ReminderService::mapRow);
     }
 
     public Map<String, Object> triggerDueReminders() {
