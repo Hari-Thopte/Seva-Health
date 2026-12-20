@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { getDb } from '@/lib/db'
+import { formatPersonName, formatVillageName, formatDigits } from '@/lib/spatialI18n'
 
 // Convert Devanagari numerals (०-९) to ASCII (0-9) for CDSS parsing
 function normalizeDigits(str = '') {
@@ -298,14 +300,110 @@ const KNOWLEDGE_BASE = [
 
 function detectLanguage(text, requestedLang) {
   const hasDevanagari = /[\u0900-\u097F]/.test(text)
-  if (hasDevanagari) return 'mr'
-  // If user typed purely in English/ASCII and explicitly asked in English, answer in English unless they forced 'mr' with Romanized Marathi
+  if (hasDevanagari) {
+    if (requestedLang === 'hi' || /(?:मेरा|शेड्यूल|रिपोर्ट|रक्तचाप|बुखार|बताएं|बताओ|है|हैं|क्या|मेरी)/.test(text)) {
+      return 'hi'
+    }
+    return 'mr'
+  }
   const romanMarathiHints = ['garodar', 'raktadab', 'lasikaran', 'kuposhan', 'julab', 'prasuti', 'kasa', 'kay', 'sanga', 'madat']
   if (romanMarathiHints.some((h) => text.includes(h))) return 'mr'
   if (requestedLang === 'en') return 'en'
-  // If pure English medical question (no Devanagari), reply in English if it has English question words
-  if (/^(what|how|when|why|who|where|is|can|tell|give|list|check)\b/i.test(text.trim())) return 'en'
+  if (/^(what|how|when|why|who|where|is|can|tell|give|list|check|show|my)\b/i.test(text.trim())) return 'en'
   return requestedLang || 'mr'
+}
+
+function buildLiveScheduleReply(db, workerId, lang) {
+  const today = new Date().toISOString().split('T')[0]
+  const pending = db.prepare(`
+    SELECT f.*, p.name as patient_name, p.village
+    FROM followups f
+    LEFT JOIN patients p ON f.patient_id = p.id
+    WHERE f.worker_id = ? AND f.status = 'pending'
+    ORDER BY f.due_date ASC
+  `).all(workerId)
+
+  const rejected = db.prepare(`
+    SELECT f.*, p.name as patient_name
+    FROM followups f
+    LEFT JOIN patients p ON f.patient_id = p.id
+    WHERE f.worker_id = ? AND f.status = 'completed' AND f.report_status = 'rejected'
+  `).all(workerId)
+
+  const overdue = pending.filter((f) => f.due_date < today)
+  const dueToday = pending.filter((f) => f.due_date === today)
+  const upcoming = pending.filter((f) => f.due_date > today)
+
+  const fmtList = (list) =>
+    list.slice(0, 4).map((f) => `  • ${formatPersonName(f.patient_name, lang)} (${formatVillageName(f.village, lang)}) — ${formatDigits(f.due_date, lang)}`).join('\n')
+
+  if (lang === 'en') {
+    return [
+      `📅 **Your Live Schedule & Pending Work:**`,
+      `• **Overdue Follow-ups (${overdue.length}):**${overdue.length ? '\n' + fmtList(overdue) : ' None ✓'}`,
+      `• **Due Today (${dueToday.length}):**${dueToday.length ? '\n' + fmtList(dueToday) : ' None'}`,
+      `• **Upcoming (${upcoming.length}):**${upcoming.length ? '\n' + fmtList(upcoming) : ' None'}`,
+      rejected.length ? `• **Returned by Admin (${rejected.length}):** ${rejected.map((r) => formatPersonName(r.patient_name, 'en')).join(', ')} (needs edit & resubmit)` : '',
+    ].filter(Boolean).join('\n')
+  }
+
+  if (lang === 'hi') {
+    return [
+      `📅 **आपका लाइव शेड्यूल व लंबित कार्य:**`,
+      `• **पिछले बकाया फ़ॉलो-अप (${formatDigits(overdue.length, 'hi')}):**${overdue.length ? '\n' + fmtList(overdue) : ' कोई नहीं ✓'}`,
+      `• **आज के फ़ॉलो-अप (${formatDigits(dueToday.length, 'hi')}):**${dueToday.length ? '\n' + fmtList(dueToday) : ' कोई नहीं'}`,
+      `• **आगामी फ़ॉलो-अप (${formatDigits(upcoming.length, 'hi')}):**${upcoming.length ? '\n' + fmtList(upcoming) : ' कोई नहीं'}`,
+      rejected.length ? `• **प्रशासक द्वारा लौटाई गई रिपोर्ट (${formatDigits(rejected.length, 'hi')}):** ${rejected.map((r) => formatPersonName(r.patient_name, 'hi')).join(', ')}` : '',
+    ].filter(Boolean).join('\n')
+  }
+
+  return [
+    `📅 **तुमचे थेट वेळापत्रक व प्रलंबित काम:**`,
+    `• **मागील थकीत फॉलो-अप (${formatDigits(overdue.length, 'mr')}):**${overdue.length ? '\n' + fmtList(overdue) : ' काहीही नाही ✓'}`,
+    `• **आजचे फॉलो-अप (${formatDigits(dueToday.length, 'mr')}):**${dueToday.length ? '\n' + fmtList(dueToday) : ' काहीही नाही'}`,
+    `• **पुढील फॉलो-अप (${formatDigits(upcoming.length, 'mr')}):**${upcoming.length ? '\n' + fmtList(upcoming) : ' काहीही नाही'}`,
+    rejected.length ? `• **प्रशासकाने परत पाठवलेले अहवाल (${formatDigits(rejected.length, 'mr')}):** ${rejected.map((r) => formatPersonName(r.patient_name, 'mr')).join(', ')}` : '',
+  ].filter(Boolean).join('\n')
+}
+
+function buildLiveReportReply(db, workerId, lang) {
+  const patients = db.prepare('SELECT id, name, risk_level FROM patients WHERE worker_id = ?').all(workerId)
+  const visits = db.prepare('SELECT id, visit_date FROM visits WHERE worker_id = ?').all(workerId)
+  const pendingFu = db.prepare("SELECT COUNT(*) as c FROM followups WHERE worker_id = ? AND status = 'pending'").get(workerId).c
+  const pendingAdmin = db.prepare("SELECT COUNT(*) as c FROM followups WHERE worker_id = ? AND status = 'completed' AND report_status = 'pending_admin' AND doctor_report IS NOT NULL").get(workerId).c
+  const admitted = db.prepare("SELECT COUNT(*) as c FROM followups WHERE worker_id = ? AND status = 'completed' AND report_status = 'admitted'").get(workerId).c
+  const rejected = db.prepare("SELECT COUNT(*) as c FROM followups WHERE worker_id = ? AND status = 'completed' AND report_status = 'rejected'").get(workerId).c
+
+  const highRisk = patients.filter((p) => p.risk_level === 'high')
+  const highNames = highRisk.slice(0, 4).map((p) => formatPersonName(p.name, lang)).join(', ')
+
+  if (lang === 'en') {
+    return [
+      `📊 **Your Live Clinical & Work Report:**`,
+      `• **Total Patients:** ${patients.length} (**High Risk:** ${highRisk.length}${highNames ? ` — ${highNames}` : ''})`,
+      `• **Total Visits Recorded:** ${visits.length}`,
+      `• **Pending Follow-ups:** ${pendingFu}`,
+      `• **Doctor Reports:** ${admitted} Admitted · ${pendingAdmin} Pending Admin · ${rejected} Returned for Changes`,
+    ].join('\n')
+  }
+
+  if (lang === 'hi') {
+    return [
+      `📊 **आपकी लाइव क्लिनिकल व कार्य रिपोर्ट:**`,
+      `• **कुल रोगी:** ${formatDigits(patients.length, 'hi')} (**उच्च जोखिम:** ${formatDigits(highRisk.length, 'hi')}${highNames ? ` — ${highNames}` : ''})`,
+      `• **कुल दर्ज भेंट:** ${formatDigits(visits.length, 'hi')}`,
+      `• **लंबित फ़ॉलो-अप:** ${formatDigits(pendingFu, 'hi')}`,
+      `• **डॉक्टर रिपोर्ट:** ${formatDigits(admitted, 'hi')} स्वीकृत · ${formatDigits(pendingAdmin, 'hi')} प्रशासक के पास लंबित · ${formatDigits(rejected, 'hi')} सुधार हेतु वापस`,
+    ].join('\n')
+  }
+
+  return [
+    `📊 **तुमचा थेट क्लिनिकल व कामाचा अहवाल:**`,
+    `• **एकूण रुग्ण:** ${formatDigits(patients.length, 'mr')} (**उच्च जोखीम:** ${formatDigits(highRisk.length, 'mr')}${highNames ? ` — ${highNames}` : ''})`,
+    `• **एकूण नोंदवलेल्या भेटी:** ${formatDigits(visits.length, 'mr')}`,
+    `• **प्रलंबित फॉलो-अप:** ${formatDigits(pendingFu, 'mr')}`,
+    `• **डॉक्टर अहवाल:** ${formatDigits(admitted, 'mr')} मान्य · ${formatDigits(pendingAdmin, 'mr')} प्रशासक मान्यता बाकी · ${formatDigits(rejected, 'mr')} सुधारणेसाठी परत`,
+  ].join('\n')
 }
 
 export async function POST(request) {
@@ -330,6 +428,19 @@ export async function POST(request) {
         ? 'Hello! I am **Seva Health AI (Arogya Mitra)**. Ask me about **BP (e.g. 150/95)**, **ANC**, **Vaccination**, **Anemia/Hb**, **SAM/MAM**, **Fever**, **ORS/Zinc**, or **108/102**!'
         : 'नमस्कार! मी **आरोग्य मित्र (Seva AI)** आहे. तुम्ही **रक्तदाब (उदा. १५०/९५)**, **गरोदर माता (ANC)**, **लसीकरण**, **कुपोषण (SAM/MAM)**, **रक्तक्षय (Hb)**, **ताप/जुलाब**, किंवा **१०८/१०२** बद्दल विचारू शकता!'
       return NextResponse.json({ answer: greet, reply: greet, source: 'Seva AI Greeting' })
+    }
+
+    // 0.5 Smart Live Schedule & Report Intents (reads SQLite DB directly)
+    const workerId = body.workerId || request.headers.get('x-worker-id') || '1'
+    if (/(?:schedule|वेळापत्रक|शेड्यूल|pending|प्रलंबित|लंबित|आजचे काम|आज का काम|timetable|agenda|upcoming|due\s*follow)/i.test(normalized)) {
+      const db = getDb()
+      const ans = buildLiveScheduleReply(db, workerId, effectiveLang)
+      return NextResponse.json({ answer: ans, reply: ans, source: 'Seva Live Schedule' })
+    }
+    if (/(?:\breport\b|अहवाल|रिपोर्ट|summary|सारांश|progress|प्रगती|प्रगति|stats|आकडेवारी|आंकड़े)/i.test(normalized)) {
+      const db = getDb()
+      const ans = buildLiveReportReply(db, workerId, effectiveLang)
+      return NextResponse.json({ answer: ans, reply: ans, source: 'Seva Live Report' })
     }
 
     // 1. Optional Gemini API if key configured
@@ -362,7 +473,24 @@ Reply concisely in ${effectiveLang === 'mr' ? 'Marathi' : 'English'} with bullet
     // 2. CDSS Numeric Vitals Check (e.g. "BP 150/95", "रक्तदाब १४०/९० वजन ४२")
     const vitalsAnalysis = analyzeClinicalVitals(normalized)
     if (vitalsAnalysis) {
-      const ans = effectiveLang === 'en' ? vitalsAnalysis.en : vitalsAnalysis.mr
+      let ans = effectiveLang === 'en' ? vitalsAnalysis.en : vitalsAnalysis.mr
+      if (effectiveLang === 'hi') {
+        ans = ans
+          .replace(/उच्च रक्तदाब/g, 'उच्च रक्तचाप')
+          .replace(/कमी रक्तदाब/g, 'निम्न रक्तचाप')
+          .replace(/सामान्य रक्तदाब/g, 'सामान्य रक्तचाप')
+          .replace(/गरोदर माता असल्यास/g, 'गर्भवती महिला होने पर')
+          .replace(/तपासा आणि त्वरित/g, 'जांचें और तुरंत')
+          .replace(/डॉक्टरांकडे पाठवा/g, 'डॉक्टर के पास भेजें')
+          .replace(/असल्यास/g, 'होने पर')
+          .replace(/सल्ला घ्या/g, 'सलाह लें')
+          .replace(/आहे/g, 'है')
+          .replace(/तीव्र रक्तक्षय/g, 'गंभीर एनीमिया')
+          .replace(/मध्यम रक्तक्षय/g, 'मध्यम एनीमिया')
+          .replace(/गोळ्या व पोषक आहार वाढवा/g, 'गोलियां व पोषक आहार बढ़ाएं')
+          .replace(/तीव्र ताप/g, 'तेज बुखार')
+          .replace(/करा, पॅरासिटामॉल द्या व डॉक्टरांना कळवा/g, 'करें, पैरासिटामॉल दें और डॉक्टर को सूचित करें')
+      }
       return NextResponse.json({ answer: ans, reply: ans, source: 'Seva Health CDSS Engine' })
     }
 
@@ -409,7 +537,14 @@ Reply concisely in ${effectiveLang === 'mr' ? 'Marathi' : 'English'} with bullet
 • **Child Vaccination**, **Malnutrition (SAM/MAM)**, **Diarrhea (ORS/Zinc)**
 • **Fever / Malaria**, **TB (DOTS)**, **Diabetes**, **108/102 Emergency**`
 
-    const ans = effectiveLang === 'en' ? fallbackEn : fallbackMr
+    const fallbackHi = `मुझे इस प्रश्न का सटीक उत्तर नहीं मिला, लेकिन मैं इन विषयों में मदद कर सकता हूँ:
+• **रक्तचाप / लक्षण जांचें:** उदा. \`रक्तचाप १५०/९५\` या \`Hb 8.5 वजन ४२\`
+• **गर्भवती माता (ANC)** व **प्रसवोत्तर देखभाल (HBNC)**
+• **बाल टीकाकरण**, **कुपोषण (SAM/MAM)**, **दस्त (ORS + Zinc)**
+• **बुखार / मलेरिया**, **टीबी (DOTS)**, **मधुमेह (NCD)**
+• **आपातकालीन नंबर (१०८ / १०२)** या **ऑफ़लाइन सिंक**`
+
+    const ans = effectiveLang === 'en' ? fallbackEn : effectiveLang === 'hi' ? fallbackHi : fallbackMr
     return NextResponse.json({ answer: ans, reply: ans, source: 'Seva AI Assistant' })
   } catch (error) {
     console.error('Doubt bot API error:', error)
