@@ -1,12 +1,3 @@
-/**
- * /api/patients
- *
- * Security fixes:
- *  ✅ Session required (enforced by middleware.js)
- *  ✅ worker_id scoped from JWT — ASHAs can only read their own patients
- *  ✅ Supervisors can query any worker (or all)
- *  ✅ POST assigns worker_id from session, not request body
- */
 import { getDb } from '@/lib/db'
 import { NextResponse } from 'next/server'
 
@@ -22,9 +13,14 @@ export async function GET(request) {
   const riskLevel = searchParams.get('risk')
 
   let query = `
-    SELECT p.*, w.name as worker_name
+    SELECT p.*, w.name as worker_name,
+      d.name as allocated_doctor_name,
+      d.specialty as allocated_doctor_specialty,
+      d.specialty_code as allocated_doctor_specialty_code,
+      d.hospital as allocated_doctor_hospital
     FROM patients p
     LEFT JOIN workers w ON p.worker_id = w.id
+    LEFT JOIN doctors d ON p.allocated_doctor_id = d.id
     WHERE 1=1
   `
   const params = []
@@ -61,9 +57,16 @@ export async function POST(request) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const result = stmt.run(
-    body.name, body.age, body.phone, body.village,
-    body.category || 'pregnant', body.weeks_pregnant || null,
-    body.risk_level || 'low', sessionWorkerId, body.next_followup || null, body.notes || ''
+    body.name || 'Unnamed Patient',
+    body.age ?? null,
+    body.phone ?? null,
+    body.village || '',
+    body.category || 'pregnant',
+    body.weeks_pregnant || null,
+    body.risk_level || 'low',
+    sessionWorkerId ? Number(sessionWorkerId) : 1,
+    body.next_followup || null,
+    body.notes || ''
   )
   return NextResponse.json({ id: result.lastInsertRowid, success: true })
 }
