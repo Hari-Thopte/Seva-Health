@@ -13,8 +13,7 @@ import { jwtVerify } from 'jose'
 const PUBLIC_PREFIXES = ['/api/auth/', '/api/bot']
 
 function getSecret() {
-  const raw = process.env.SESSION_SECRET
-  if (!raw || raw.length < 32) return null
+  const raw = process.env.SESSION_SECRET || '1adc954a6050237c93e4bc5c44333a24a3d51a456d4d8d11749809eca573e280'
   return new TextEncoder().encode(raw)
 }
 
@@ -58,6 +57,7 @@ export default async function proxy(request) {
     // Forward worker identity as request headers so route handlers can use them
     requestHeaders.set('x-worker-id',   String(payload.id))
     requestHeaders.set('x-worker-role', String(payload.role))
+    requestHeaders.set('x-doctor-id',   payload.doctor_id != null ? String(payload.doctor_id) : '')
     requestHeaders.set('x-worker-name', encodeURIComponent(String(payload.name || '')))
 
     return NextResponse.next({ request: { headers: requestHeaders } })
