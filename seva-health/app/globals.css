@@ -2039,3 +2039,29 @@ textarea { resize: vertical; min-height: 80px; }
   color: var(--text-primary);
 }
 
+/* The dashboard briefing enters gently without changing its content or layout. */
+.ai-briefing-overlay {
+  animation: briefing-backdrop-in 320ms ease-out both;
+}
+
+.ai-briefing-card {
+  transform-origin: center;
+  animation: briefing-card-in 560ms cubic-bezier(.2, 1, .3, 1) 30ms both;
+  will-change: transform, opacity;
+}
+
+@keyframes briefing-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes briefing-card-in {
+  0% { opacity: 0; transform: translateY(18px) scale(.95); filter: blur(5px); }
+  68% { opacity: 1; transform: translateY(-2px) scale(1.012); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-briefing-overlay,
+  .ai-briefing-card { animation: none; }
+}
