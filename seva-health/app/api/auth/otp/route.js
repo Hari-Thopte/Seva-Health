@@ -1,16 +1,3 @@
-/**
- * /api/auth/otp — OTP send & verify
- *
- * Security fixes applied:
- *  ✅ crypto.randomInt instead of Math.random()
- *  ✅ OTP stored as SHA-256 hash (never plain-text)
- *  ✅ devOtp only returned when NODE_ENV !== 'production' AND ALLOW_DEV_TEST_OTP=1
- *  ✅ Rate limiting: 5 sends / 15 min, 5 verify attempts max
- *  ✅ Removed phone-overwrite on new numbers (no more silent account hijack)
- *  ✅ Removed alias shortcuts (sunita / demo) — requires real registered contact
- *  ✅ GET endpoint no longer exposes worker contact list
- *  ✅ Session cookie issued on successful verify
- */
 import { getDb } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { sendRealSMS } from '@/lib/sms'
@@ -76,10 +63,31 @@ export async function POST(request) {
     const normalizedDigits = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly
 
     let worker = null
-    if (isEmail) {
+    if (role === 'doctor') {
+      const matchedDoctor = digitsOnly.length >= 10
+        ? db.prepare('SELECT * FROM doctors WHERE phone LIKE ? LIMIT 1').get(`%${normalizedDigits}%`)
+        : null
+      if (!matchedDoctor) {
+        return NextResponse.json(
+          { error: 'नोंदणीकृत डॉक्टरांचा १०-अंकी मोबाईल नंबर प्रविष्ट करा.' },
+          { status: 400 }
+        )
+      }
+      worker = db.prepare('SELECT * FROM workers WHERE doctor_id = ? OR phone LIKE ? LIMIT 1').get(matchedDoctor.id, `%${normalizedDigits}%`)
+      if (!worker) {
+        const info = db.prepare(`
+          INSERT INTO workers (name, phone, village, block, role, doctor_id)
+          VALUES (?, ?, ?, ?, 'doctor', ?)
+        `).run(matchedDoctor.name, matchedDoctor.phone || normalizedDigits, matchedDoctor.hospital || 'जुन्नर', 'जुन्नर', matchedDoctor.id)
+        worker = db.prepare('SELECT * FROM workers WHERE id = ?').get(info.lastInsertRowid)
+      } else if (worker.role !== 'doctor' || worker.doctor_id !== matchedDoctor.id) {
+        db.prepare(`UPDATE workers SET role = 'doctor', doctor_id = ?, name = ? WHERE id = ?`).run(matchedDoctor.id, matchedDoctor.name, worker.id)
+        worker = db.prepare('SELECT * FROM workers WHERE id = ?').get(worker.id)
+      }
+    } else if (isEmail) {
       worker = db.prepare('SELECT * FROM workers WHERE LOWER(email) = LOWER(?)').get(cleanContact)
       if (!worker) {
-        const selectedRole = role === 'supervisor' ? 'supervisor' : 'asha'
+        const selectedRole = role === 'supervisor' ? 'supervisor' : role === 'anganwadi' ? 'anganwadi' : 'asha'
         const defaultName = cleanName || cleanContact.split('@')[0]
         const info = db.prepare(`
           INSERT INTO workers (name, email, village, block, role)
@@ -90,18 +98,20 @@ export async function POST(request) {
     } else if (digitsOnly.length >= 10) {
       worker = db.prepare('SELECT * FROM workers WHERE phone LIKE ?').get(`%${normalizedDigits}%`)
       if (!worker) {
-        const selectedRole = role === 'supervisor' ? 'supervisor' : 'asha'
-        const workerName = cleanName || (selectedRole === 'supervisor' ? 'पर्यवेक्षक देसाई' : 'सुनिता पवार')
+        const selectedRole = role === 'supervisor' ? 'supervisor' : role === 'anganwadi' ? 'anganwadi' : 'asha'
+        const workerName = cleanName || (selectedRole === 'supervisor' ? 'पर्यवेक्षक देसाई' : selectedRole === 'anganwadi' ? 'मीरा काळे' : 'सुनिता पवार')
         const info = db.prepare(`
           INSERT INTO workers (name, phone, village, block, role)
           VALUES (?, ?, ?, ?, ?)
         `).run(workerName, normalizedDigits, 'आंबेगाव', 'जुन्नर', selectedRole)
         worker = db.prepare('SELECT * FROM workers WHERE id = ?').get(info.lastInsertRowid)
 
-        // Seed sample patients for newly registered ASHA so dashboard has live content
-        if (selectedRole === 'asha') {
+        // Seed sample patients for newly registered ASHA or Anganwadi worker so dashboard has live content
+        if (selectedRole === 'asha' || selectedRole === 'anganwadi') {
           try {
-            const samplePatients = db.prepare('SELECT * FROM patients WHERE worker_id = 1').all()
+            const samplePatients = selectedRole === 'anganwadi'
+              ? db.prepare("SELECT * FROM patients WHERE category = 'child' LIMIT 4").all()
+              : db.prepare('SELECT * FROM patients WHERE worker_id = 1 LIMIT 8').all()
             const insertP = db.prepare(`
               INSERT INTO patients (name, age, phone, village, category, weeks_pregnant, children_count, risk_level, worker_id, last_visit, next_followup, notes)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -136,12 +146,31 @@ export async function POST(request) {
       } catch (e) {}
     }
 
-    // Sync role if user switched role tab in modal
-    if (worker && role && (role === 'asha' || role === 'supervisor') && worker.role !== role) {
+    // Sync role if user switched role tab in modal (preserve doctor role)
+    if (worker && worker.role !== 'doctor' && role && (role === 'asha' || role === 'anganwadi' || role === 'supervisor') && worker.role !== role) {
       try {
         db.prepare('UPDATE workers SET role = ? WHERE id = ?').run(role, worker.id)
         worker.role = role
       } catch (e) {}
+    }
+
+    // If logging in as a Patient, attach patient_id and role='patient'
+    if (role === 'patient') {
+      const matchedPatient =
+        (digitsOnly.length >= 10
+          ? db.prepare('SELECT * FROM patients WHERE phone LIKE ? LIMIT 1').get(`%${normalizedDigits}%`)
+          : null) || db.prepare('SELECT * FROM patients ORDER BY id ASC LIMIT 1').get()
+      if (matchedPatient) {
+        worker = {
+          ...worker,
+          id: matchedPatient.worker_id || worker.id,
+          patient_id: matchedPatient.id,
+          name: matchedPatient.name,
+          village: matchedPatient.village,
+          phone: matchedPatient.phone,
+          role: 'patient',
+        }
+      }
     }
 
     // ── ACTION: SEND OTP ──────────────────────────────────────────────────────
