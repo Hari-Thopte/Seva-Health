@@ -72,11 +72,20 @@ with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
     else:
         print(f"  [WARN] seva-reminders not found at {reminders_dir} — skipping")
 
-    # ── Root README.md ─────────────────────────────────────────────
-    root_readme = os.path.join(os.path.dirname(health_dir), 'README.md')
+    # ── Root README.md & docs/ ─────────────────────────────────────
+    root_dir = os.path.dirname(health_dir)
+    root_readme = os.path.join(root_dir, 'README.md')
     if os.path.isfile(root_readme):
         zipf.write(root_readme, 'README.md')
         count += 1
+    docs_dir = os.path.join(root_dir, 'docs')
+    if os.path.isdir(docs_dir):
+        for dirpath, dirnames, filenames in os.walk(docs_dir):
+            for file in filenames:
+                full_path = os.path.join(dirpath, file)
+                rel_path = os.path.relpath(full_path, root_dir)
+                zipf.write(full_path, rel_path)
+                count += 1
 
 print(f"\\n[OK] Packaged {count} files -> {output_zip}")
 `
