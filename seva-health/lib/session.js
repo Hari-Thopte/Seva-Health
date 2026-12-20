@@ -25,6 +25,7 @@ export async function createSession(worker) {
     id: worker.id,
     name: worker.name,
     role: worker.role,
+    doctor_id: worker.doctor_id ?? null,
     village: worker.village,
     block: worker.block,
   })
