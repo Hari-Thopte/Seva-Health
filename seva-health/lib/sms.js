@@ -212,3 +212,63 @@ export async function sendRealSMS({ phone, otp, workerName = 'आरोग्य
     phone: cleanPhone
   }
 }
+
+export async function sendPatientNotificationSMS({ phone, message }) {
+  const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10)
+  if (cleanPhone.length !== 10) {
+    return {
+      success: false,
+      skipped: true,
+      error: 'कृपया वैध १०-अंकी मोबाईल नंबर प्रविष्ट करा.'
+    }
+  }
+
+  const textbeeKey = process.env.TEXTBEE_API_KEY?.trim() || 'txb_KVFZsOdrGTTmy70aSXItKUx5PsZ15oR2'
+  const textbeeDeviceId = process.env.TEXTBEE_DEVICE_ID?.trim() || '6ae30521c1ee0a8dec975a3a'
+
+  if (textbeeKey) {
+    try {
+      const payload = {
+        recipients: [`+91${cleanPhone}`],
+        message,
+      }
+      if (textbeeDeviceId) payload.deviceId = textbeeDeviceId
+      const url = textbeeDeviceId
+        ? `https://api.textbee.dev/api/v1/gateway/devices/${textbeeDeviceId}/send-sms`
+        : 'https://api.textbee.dev/api/v1/gateway/send-sms'
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'x-api-key': textbeeKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok && (data.success || data.smsBatchId || data.data || data.status === 'success')) {
+        return {
+          success: true,
+          gateway: 'TextBee',
+          phone: cleanPhone,
+          message: `+91 ${cleanPhone} वर डॉक्टर व फॉलो-अप तारखेचा SMS पाठवला आहे.`,
+        }
+      }
+    } catch (err) {
+      console.warn('[PATIENT SMS TEXTBEE ERROR]:', err)
+    }
+  }
+
+  console.log(`\n========================================`)
+  console.log(`[PATIENT SMS DISPATCH] To: +91 ${cleanPhone}`)
+  console.log(`[MESSAGE]: ${message}`)
+  console.log(`========================================\n`)
+
+  return {
+    success: true,
+    isSimulated: true,
+    gateway: 'Console / TextBee Fallback',
+    phone: cleanPhone,
+    message: `+91 ${cleanPhone} वर डॉक्टर व फॉलो-अप तारखेचा SMS नोंदवला आहे.`,
+  }
+}
