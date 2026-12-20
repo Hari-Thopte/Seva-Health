@@ -1,3 +1,5 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
 # dependencies
 /node_modules
 /.pnp
@@ -14,6 +16,8 @@
 # next.js
 /.next/
 /out/
+
+# production
 /build
 
 # SQLite Local Database files (auto-generated on app startup)
@@ -44,3 +48,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Spring Boot microservice build artifacts
+/seva-reminders/target/
+/seva-reminders/.mvn/
+
+.vercel
+.env*
