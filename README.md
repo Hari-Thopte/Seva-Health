@@ -5,7 +5,75 @@
 
 🌐 **Live Deployment (Vercel):**
 - [https://seva-health-ruddy.vercel.app](https://seva-health-ruddy.vercel.app)
-- [https://seva-health-fkmfhtiml-harshikathopte-8628s-projects.vercel.app/](https://seva-health-fkmfhtiml-harshikathopte-8628s-projects.vercel.app/)
+- [https://seva-health-bhfnpcxx1-harshikathopte-8628s-projects.vercel.app](https://seva-health-bhfnpcxx1-harshikathopte-8628s-projects.vercel.app)
+
+---
+
+## 📸 स्क्रीनशॉट्स (Screenshots — मराठी UI)
+
+सर्व पृष्ठांचे संपूर्ण स्क्रीनशॉट्स [`docs/screenshots/`](docs/screenshots/) आणि [`docs/README.md`](docs/README.md) मध्ये उपलब्ध आहेत.
+
+### १. मुख्यपृष्ठ व वैशिष्ट्ये (Landing Page — `/`)
+#### मुख्यपृष्ठ स्लाइड १ — सेवा आरोग्य डिजिटल सहाय्यक
+![Seva Health Landing Hero 1 (Marathi)](docs/screenshots/home-hero-1-mr.png)
+
+#### मुख्यपृष्ठ स्लाइड २ — ६ प्रमुख आरोग्य सेवा
+![Seva Health Landing Hero 2 (Marathi)](docs/screenshots/home-hero-2-mr.png)
+
+#### मुख्यपृष्ठ स्लाइड ३ — १-टॅप आशा सेविका लॉगिन
+![Seva Health Landing Hero 3 (Marathi)](docs/screenshots/home-hero-3-mr.png)
+
+#### सेवा आरोग्य वैशिष्ट्ये व CDSS कार्यपद्धती
+![Seva Health Features (Marathi)](docs/screenshots/home-features-mr.png)
+![Seva Health CDSS NLP & 3-Step Workflow (Marathi)](docs/screenshots/home-cdss-workflow-mr.png)
+![Seva Health CTA & Footer (Marathi)](docs/screenshots/home-cta-footer-mr.png)
+
+### २. ट्रान्झिशन व लोडिंग अनुभव (`/transition`)
+![Transition ECG Animation (Marathi)](docs/screenshots/transition-ecg-mr.png)
+![Transition Loader (Marathi)](docs/screenshots/transition-loader-mr.png)
+
+### ३. स्पॅशियल डॅशबोर्ड व आजचे प्रलंबित काम (Spatial Dashboard — `/spatial`)
+#### आजचे प्रलंबित काम — AI सहाय्यक ब्रीफिंग
+![Seva Health Spatial Briefing (Marathi)](docs/screenshots/spatial-mr.png)
+
+#### गृहभेट व रक्तदाब निरीक्षण (Home Visit — BP १२० मिमी)
+![Spatial Home Visit (Marathi)](docs/screenshots/spatial-home-visit-mr.png)
+
+#### मातृत्व काळजी व वजन निरीक्षण (Maternal Care — ४२ किलो)
+![Spatial Maternal Care (Marathi)](docs/screenshots/spatial-maternal-care-mr.png)
+
+#### बाल व पोषण देखरेख (Child & Nutrition — ९८°फॅ)
+![Spatial Child & Nutrition (Marathi)](docs/screenshots/spatial-child-nutrition-mr.png)
+
+#### त्वरित सेवा कृती (Quick Actions Modal)
+![Spatial Quick Actions (Marathi)](docs/screenshots/spatial-quick-actions-mr.png)
+
+#### दैनंदिन आढावा व उच्च जोखीम रुग्ण (Spatial Overview)
+![Spatial Overview (Marathi)](docs/screenshots/spatial-overview-mr.jpg)
+
+#### सर्व नोंदणीकृत रुग्ण यादी (Registered Patients)
+![Spatial Patients List (Marathi)](docs/screenshots/spatial-patients-mr.jpg)
+
+#### प्रलंबित फॉलो-अप व्यवस्थापन (Pending Follow-ups)
+![Spatial Follow-ups (Marathi)](docs/screenshots/spatial-followups-mr.jpg)
+
+#### डॉक्टर व वाटप केलेल्या रुग्ण नोंदी (Doctors & Assigned Patients)
+![Spatial Doctors & Patients (Marathi)](docs/screenshots/spatial-doctors-list-mr.jpg)
+
+#### आशा सहाय्यक • व्हॉइस व वैद्यकीय मार्गदर्शन (ASHA Voice Assistant)
+![Spatial ASHA Voice Assistant (Marathi)](docs/screenshots/spatial-asha-assistant-mr.jpg)
+
+#### गरोदर माता भेट नोंदणी (New Visit Modal)
+![Spatial New Visit Modal (Marathi)](docs/screenshots/spatial-new-visit-mr.jpg)
+
+#### डॉक्टर तपासणी अहवाल व फॉलो-अप पूर्ण (Doctor Report Modal)
+![Spatial Doctor Report Modal (Marathi)](docs/screenshots/spatial-doctor-report-mr.jpg)
+
+### ४. रुग्ण आरोग्य पोर्टल (Patient Portal — `/patient`)
+![Patient Portal (Marathi)](docs/screenshots/patient-mr.png)
+
+### ५. प्रशासक वैद्यकीय नियंत्रण व अहवाल मान्यता कक्ष (Admin Portal — `/admin`)
+![Admin Medical Control & Approval Portal (Marathi)](docs/screenshots/admin-mr.png)
 
 ---
 
@@ -43,6 +111,11 @@
 * **devOtp Security Gate**: `devOtp` फक्त `NODE_ENV !== 'production'` **आणि** `ALLOW_DEV_TEST_OTP=1` असेल तरच response मध्ये येतो. रिअल SMS किंवा सुरक्षित वातावरणासाठी `ALLOW_DEV_TEST_OTP=0` (किंवा unset) ठेवले जाते, ज्यामुळे API response मध्ये OTP कधीही दिसत नाही.
 
 ### ४. Scroll-Driven 3D Hero UI व थेट पोर्टल इंटरलिंकिंग (Hero UI & Seamless Navigation)
+* **स्वतंत्र आशा व अंगणवाडी लॉगिन (Role-Separated Frontline Logins)**:
+  * **आशा कार्यकर्ती (`asha`)**: गरोदर माता व प्रसूतीपूर्व तपासणी (BP, Hb, वजन, गर्भधारणा आठवडे) व्यवस्थापन.
+  * **अंगणवाडी कार्यकर्ती (`anganwadi`)**: ०–६ वर्षे बालके, कुपोषण (MUAC/SAM), लसीकरण व पूरक पोषण व्यवस्थापन.
+* **स्वयंचलित डॉक्टर वाटप व रुग्ण SMS सूचना (10 Specialists + Patient SMS)**: रुग्णाच्या लक्षणांनुसार १० तज्ज्ञ डॉक्टरांपैकी योग्य डॉक्टरची नेमणूक होते आणि रुग्णाच्या मोबाईल नंबरवर नेमलेले डॉक्टर, रुग्णालय व पुढील तपासणी दिनांकाचा SMS पाठवला जातो.
+* **त्वरित नवीन रुग्ण नोंदणी**: भेट नोंदवतानाच नवीन रुग्णाचे नाव, मोबाईल नंबर, गाव व फॉलो-अप दिनांक थेट भरता येतो.
 * **मुख्यपृष्ठ (`/`)**: 3D isometric नाईट-सिटी व्हिडियो, perspective 3D tilted हेडिंग, spinning loader आणि ४-टप्पा CDSS ॲकॉर्डियन प्रक्रियेसह आधुनिक लँडिंग पृष्ठ.
 * **१-टॅप थेट लॉगिन**:
   * **"JOIN AS ASHA"**: आशा सेविका सुनिता पवार यांच्या खात्यासाठी थेट लॉगिन विंडो उघडते (`9876543210`).
@@ -109,7 +182,8 @@ npm run dev
 
 | भूमिका (Role) | नाव (Name) | मोबाईल (Phone) | ईमेल (Email) | पूर्वनिर्धारित कार्यक्षेत्र |
 |---|---|---|---|---|
-| **आशा कार्यकर्ती (ASHA Worker)** | सुनिता पवार | `9876543210` | `sunita.pawar@seva.gov.in` | आंबेगाव (१४+ रुग्ण नोंदी) |
+| **आशा कार्यकर्ती (ASHA Worker)** | सुनिता पवार | `8329373147` | `sunita.pawar@seva.gov.in` | आंबेगाव (गरोदर माता नोंदी) |
+| **अंगणवाडी कार्यकर्ती (Anganwadi)** | मीरा काळे | `9811223344` | `meera.anganwadi@seva.gov.in` | आंबेगाव (बालक व पोषण नोंदी) |
 | **आरोग्य पर्यवेक्षक (Supervisor / MO)** | पर्यवेक्षक देसाई | `9432109876` | `desai.supervisor@seva.gov.in` | जुन्नर ब्लॉक (सर्व उपकेंद्रे) |
 | इतर आशा कार्यकर्ती | रेखा शिंदे | `9765432109` | `rekha.shinde@seva.gov.in` | नारायणगाव |
 | इतर आशा कार्यकर्ती | कविता जाधव | `9654321098` | `kavita.jadhav@seva.gov.in` | ओतूर |
@@ -131,7 +205,7 @@ npm run dev
 
 १. ब्राऊझरमध्ये **F12** दाबून **DevTools** उघडा.  
 २. **Network** टॅबमध्ये जाऊन **Offline** निवडा (किंवा संगणकाचे Wi-Fi बंद करा).  
-३. **रुग्ण भेट नोंदवा (`/worker/new-visit`)** पृष्ठावर जा.  
+३. **स्पॅशियल डॅशबोर्ड (`/spatial`)** वर जाऊन **"नवीन भेट नोंदवा"** निवडा.  
 ४. रुग्ण निवडा, व्हॉइस किंवा १-टॅप त्वरित क्लिनिकल वाक्य निवडा.  
 ५. **"ऑफलाइन सेव्ह करा"** बटणावर क्लिक करा. भेट स्थानिक रांगेत सुरक्षित सेव्ह होईल.  
 ६. वर **"ऑफलाइन मोड - १ नोंदणी सिंक बाकी"** बॅज दिसेल.  
